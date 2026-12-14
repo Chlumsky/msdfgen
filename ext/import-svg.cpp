@@ -606,7 +606,7 @@ void shapeFromSkiaPath(Shape &shape, const SkPath &skPath); // defined in resolv
 
 static bool readTransformationOp(SkScalar dst[6], int &count, const char *&str, const char *name) {
     int nameLen = int(strlen(name));
-    if (!memcmp(str, name, nameLen)) {
+    if (!strncmp(str, name, nameLen)) {
         const char *curStr = str+nameLen;
         skipExtraChars(curStr);
         if (*curStr == '(') {

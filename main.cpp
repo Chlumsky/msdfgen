@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cmath>
 #include <cstring>
+#include <climits>
 #include <string>
 
 #include "msdfgen.h"
@@ -61,6 +62,10 @@ static bool is8bitFormat(Format format) {
 
 static char toupper(char c) {
     return c >= 'a' && c <= 'z' ? c-'a'+'A' : c;
+}
+
+static bool validateBitmapDimensions(unsigned width, unsigned height) {
+    return width > 0 && height > 0 && (unsigned long long) width*height <= (unsigned long long) (INT_MAX/4);
 }
 
 static bool parseUnsigned(unsigned &value, const char *arg) {
@@ -112,7 +117,7 @@ static bool parseAngle(double &value, const char *arg) {
 
 static void parseColoring(Shape &shape, const char *edgeAssignment) {
     unsigned c = 0, e = 0;
-    if (shape.contours.size() < c) return;
+    if (shape.contours.size() <= c) return;
     Contour *contour = &shape.contours[c];
     bool change = false;
     bool clear = true;
@@ -149,6 +154,14 @@ static void parseColoring(Shape &shape, const char *edgeAssignment) {
                     change = true;
                 }
                 break;
+        }
+    }
+    if (change)
+        ++e;
+    if (clear && e) {
+        while (e < contour->edges.size()) {
+            contour->edges[e]->color = WHITE;
+            ++e;
         }
     }
 }
@@ -204,7 +217,7 @@ static void printVarFontAxisList(FILE *output, FreetypeHandle *library, FontHand
     else {
         fputs("Available font variation axes:\n", output);
         for (std::vector<FontVariationAxis>::iterator axis = axes.begin(); axis != axes.end(); ++axis)
-            fprintf(output, "\t[%c%c%c%c] \"%s\" (%.17g to %.17g), default = %.17g\n", axis->tag.characters[0], axis->tag.characters[1], axis->tag.characters[2], axis->tag.characters[3], axis->name, axis->minValue, axis->maxValue, axis->defaultValue);
+            fprintf(output, "\t[%c%c%c%c] \"%s\" (%.17g to %.17g), default = %.17g\n", axis->tag.characters[0], axis->tag.characters[1], axis->tag.characters[2], axis->tag.characters[3], axis->name.c_str(), axis->minValue, axis->maxValue, axis->defaultValue);
     }
 }
 
@@ -424,7 +437,7 @@ static const char *const helpText =
     // Keep alphabetical order!
     "OPTIONS\n"
     "  -angle <angle>\n"
-        "\tSpecifies the minimum angle between adjacent edges to be considered a corner. Append D for degrees.\n"
+        "\tSpecifies the maximum angle between adjacent edges to be considered a corner. Append D for degrees.\n"
     "  -apxrange <outermost distance> <innermost distance>\n"
         "\tSpecifies the outermost (negative) and innermost representable distance in pixels.\n"
     "  -arange <outermost distance> <innermost distance>\n"
@@ -810,7 +823,7 @@ int main(int argc, const char *const *argv) {
         }
         ARG_CASE("-dimensions" ARG_CASE_OR "-size", 2) {
             unsigned w, h;
-            if (!(parseUnsigned(w, argv[argPos++]) && parseUnsigned(h, argv[argPos++]) && w && h))
+            if (!(parseUnsigned(w, argv[argPos++]) && parseUnsigned(h, argv[argPos++]) && validateBitmapDimensions(w, h)))
                 ABORT("Invalid dimensions. Use -dimensions <width> <height> with two positive integers.");
             width = w, height = h;
             continue;
@@ -983,7 +996,7 @@ int main(int argc, const char *const *argv) {
         ARG_CASE("-testrender", 3) {
             unsigned w, h;
             testRender = argv[argPos++];
-            if (!(parseUnsigned(w, argv[argPos++]) && parseUnsigned(h, argv[argPos++]) && (int) w > 0 && (int) h > 0))
+            if (!(parseUnsigned(w, argv[argPos++]) && parseUnsigned(h, argv[argPos++]) && validateBitmapDimensions(w, h)))
                 ABORT("Invalid arguments for test render. Use -testrender <output." DEFAULT_IMAGE_EXTENSION "> <width> <height>.");
             testWidth = w, testHeight = h;
             continue;
@@ -991,7 +1004,7 @@ int main(int argc, const char *const *argv) {
         ARG_CASE("-testrendermulti", 3) {
             unsigned w, h;
             testRenderMulti = argv[argPos++];
-            if (!(parseUnsigned(w, argv[argPos++]) && parseUnsigned(h, argv[argPos++]) && (int) w > 0 && (int) h > 0))
+            if (!(parseUnsigned(w, argv[argPos++]) && parseUnsigned(h, argv[argPos++]) && validateBitmapDimensions(w, h)))
                 ABORT("Invalid arguments for test render. Use -testrendermulti <output." DEFAULT_IMAGE_EXTENSION "> <width> <height>.");
             testWidthM = w, testHeightM = h;
             continue;

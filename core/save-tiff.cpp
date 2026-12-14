@@ -94,7 +94,7 @@ static bool writeTiffHeader(FILE *file, int width, int height, int channels) {
     writeValue<uint16_t>(file, 0x0117u);
     writeValue<uint16_t>(file, 0x0004u);
     writeValue<uint32_t>(file, 1);
-    writeValue<int32_t>(file, sizeof(float)*channels*width*height);
+    writeValue<uint32_t>(file, uint32_t(sizeof(float)*channels*width*height));
     // XResolution
     writeValue<uint16_t>(file, 0x011au);
     writeValue<uint16_t>(file, 0x0005u);
@@ -172,6 +172,8 @@ static bool writeTiffHeader(FILE *file, int width, int height, int channels) {
 
 template <int N>
 bool saveTiffFloat(BitmapConstSection<float, N> bitmap, const char *filename) {
+    if (bitmap.width <= 0 || bitmap.height <= 0 || uint32_t(bitmap.width) > 0xffffffffu/sizeof(float)/N/bitmap.height)
+        return false;
     FILE *file = fopen(filename, "wb");
     if (!file)
         return false;

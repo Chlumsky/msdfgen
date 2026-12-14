@@ -12,18 +12,18 @@ static void writeSvgCoord(FILE *f, Point2 coord) {
 
 static void writeSvgPathDef(FILE *f, const Shape &shape) {
     bool beginning = true;
-    for (const Contour &c : shape.contours) {
-        if (c.edges.empty())
+    for (std::vector<Contour>::const_iterator contour = shape.contours.begin(); contour != shape.contours.end(); ++contour) {
+        if (contour->edges.empty())
             continue;
         if (beginning)
             beginning = false;
         else
             fputc(' ', f);
         fputs("M ", f);
-        writeSvgCoord(f, c.edges[0]->controlPoints()[0]);
-        for (const EdgeHolder &e : c.edges) {
-            const Point2 *cp = e->controlPoints();
-            switch (e->type()) {
+        writeSvgCoord(f, contour->edges[0]->controlPoints()[0]);
+        for (std::vector<EdgeHolder>::const_iterator edge = contour->edges.begin(); edge != contour->edges.end(); ++edge) {
+            const Point2 *cp = (*edge)->controlPoints();
+            switch ((*edge)->type()) {
                 case (int) LinearSegment::EDGE_TYPE:
                     fputs(" L ", f);
                     writeSvgCoord(f, cp[1]);
@@ -63,6 +63,8 @@ bool saveSvgShape(const Shape &shape, const char *filename) {
 }
 
 bool saveSvgShape(const Shape &shape, const Shape::Bounds &bounds, const char *filename) {
+    if (bounds.r <= bounds.l || bounds.t <= bounds.b)
+        return saveSvgShape(shape, filename);
     if (FILE *f = fopen(filename, "w")) {
         fprintf(f, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"%.17g %.17g %.17g %.17g\"><path", bounds.l, bounds.b, bounds.r-bounds.l, bounds.t-bounds.b);
         if (shape.getYAxisOrientation() == Y_UPWARD)

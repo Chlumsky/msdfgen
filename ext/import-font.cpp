@@ -2,6 +2,7 @@
 #include "import-font.h"
 
 #include <cstring>
+#include <cmath>
 #include <vector>
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -13,7 +14,7 @@
 namespace msdfgen {
 
 #define F16DOT16_TO_DOUBLE(x) (1/65536.*double(x))
-#define DOUBLE_TO_F16DOT16(x) FT_Fixed(65536.*x)
+#define DOUBLE_TO_F16DOT16(x) FT_Fixed(floor(65536.*(x)+.5))
 
 class FreetypeHandle {
     friend FreetypeHandle *initializeFreetype();
@@ -301,9 +302,9 @@ bool setFontVariationAxis(FreetypeHandle *library, FontHandle *font, FontVariati
                         break;
                     }
                 }
+                if (success && FT_Set_Var_Design_Coordinates(font->face, FT_UInt(coords.size()), &coords[0]))
+                    success = false;
             }
-            if (FT_Set_Var_Design_Coordinates(font->face, FT_UInt(coords.size()), &coords[0]))
-                success = false;
         }
         FT_Done_MM_Var(library->library, master);
     }
@@ -326,9 +327,9 @@ bool setFontVariationAxis(FreetypeHandle *library, FontHandle *font, const char 
                         break;
                     }
                 }
+                if (success && FT_Set_Var_Design_Coordinates(font->face, FT_UInt(coords.size()), &coords[0]))
+                    success = false;
             }
-            if (FT_Set_Var_Design_Coordinates(font->face, FT_UInt(coords.size()), &coords[0]))
-                success = false;
         }
         FT_Done_MM_Var(library->library, master);
     }

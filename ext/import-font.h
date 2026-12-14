@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include <string>
 #include "../core/Shape.h"
 
 namespace msdfgen {
@@ -45,7 +46,7 @@ struct FontVariationAxis {
         explicit Tag(const char *stringValue);
     } tag;
     /// The name of the variation axis.
-    const char *name;
+    std::string name;
     /// The axis's minimum coordinate value.
     double minValue;
     /// The axis's maximum coordinate value.
