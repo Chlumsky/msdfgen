@@ -11,8 +11,10 @@
  * Third party dependencies in extension module:
  * - Skia by Google
  *   (to resolve self-intersecting paths)
- * - FreeType 2
+ * - StatelessType, a stateless fork of FreeType 2
  *   (to load input font files)
+ * - Brotli by Google
+ *   (to decompress WOFF2 font files)
  * - TinyXML 2 by Lee Thomason
  *   (to aid in parsing input SVG files)
  * - libpng by the PNG Development Group

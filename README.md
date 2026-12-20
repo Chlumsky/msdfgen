@@ -26,10 +26,11 @@ and **[extensions](ext)**. The core module has no dependencies and only uses bar
 key data structures and algorithms, which can be accessed through the [msdfgen.h](msdfgen.h) header.
 Extensions contain utilities for loading fonts and SVG files, as well as saving PNG images.
 Those are exposed by the [msdfgen-ext.h](msdfgen-ext.h) header. This module uses
-[FreeType](https://freetype.org/),
+[StatelessType](https://github.com/Chlumsky/StatelessType),
 [TinyXML2](https://www.grinninglizard.com/tinyxml2/),
 [libpng](http://www.libpng.org/pub/png/libpng.html),
-and (optionally) [Skia](https://skia.org/).
+and optionally [Brotli](https://github.com/google/brotli)
+and [Skia](https://skia.org/).
 
 Additionally, there is the [main.cpp](main.cpp), which wraps the functionality into
 a comprehensive standalone console program. To start using the program immediately,
@@ -120,23 +121,20 @@ Example:
 using namespace msdfgen;
 
 int main() {
-    if (FreetypeHandle *ft = initializeFreetype()) {
-        if (FontHandle *font = loadFont(ft, "C:\\Windows\\Fonts\\arialbd.ttf")) {
-            Shape shape;
-            if (loadGlyph(shape, font, 'A', FONT_SCALING_EM_NORMALIZED)) {
-                shape.normalize();
-                //                      max. angle
-                edgeColoringSimple(shape, 3.0);
-                //          output width, height
-                Bitmap<float, 3> msdf(32, 32);
-                //                            scale, translation (in em's)
-                SDFTransformation t(Projection(32.0, Vector2(0.125, 0.125)), Range(0.125));
-                generateMSDF(msdf, shape, t);
-                savePng(msdf, "output.png");
-            }
-            destroyFont(font);
+    if (FontHandle *font = loadFont("C:\\Windows\\Fonts\\arialbd.ttf")) {
+        Shape shape;
+        if (loadGlyph(shape, font, 'A', FONT_SCALING_EM_NORMALIZED)) {
+            shape.normalize();
+            //                      max. angle
+            edgeColoringSimple(shape, 3.0);
+            //          output width, height
+            Bitmap<float, 3> msdf(32, 32);
+            //                            scale, translation (in em's)
+            SDFTransformation t(Projection(32.0, Vector2(0.125, 0.125)), Range(0.125));
+            generateMSDF(msdf, shape, t);
+            savePng(msdf, "output.png");
         }
-        deinitializeFreetype(ft);
+        destroyFont(font);
     }
     return 0;
 }

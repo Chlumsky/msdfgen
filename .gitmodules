@@ -1,0 +1,3 @@
+[submodule "StatelessType"]
+	path = StatelessType
+	url = https://github.com/Chlumsky/StatelessType

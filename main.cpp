@@ -183,12 +183,31 @@ static bool parseUnicode(unicode_t &unicode, const char *arg) {
 
 #ifndef MSDFGEN_DISABLE_VARIABLE_FONTS
 
-static FontHandle *loadVarFont(FreetypeHandle *library, const char *filename, bool &badAxes) {
+static const FontVariationAxis *findVarFontAxis(const std::vector<FontVariationAxis> &axes, const std::string &identifier) {
+    if (identifier.size() == 4) {
+        FontVariationAxis::Tag tag(identifier.c_str());
+        for (std::vector<FontVariationAxis>::const_iterator axis = axes.begin(); axis != axes.end(); ++axis) {
+            if (!memcmp(axis->tag.characters, tag.characters, sizeof(tag.characters)))
+                return &*axis;
+        }
+    }
+    for (std::vector<FontVariationAxis>::const_iterator axis = axes.begin(); axis != axes.end(); ++axis) {
+        if (axis->name == identifier)
+            return &*axis;
+    }
+    return NULL;
+}
+
+static FontHandle *loadVarFont(FontFaceHandle *&face, const char *filename, bool &badAxes) {
     std::string buffer;
     while (*filename && *filename != '?')
         buffer.push_back(*filename++);
-    FontHandle *font = loadFont(library, buffer.c_str());
-    if (font && *filename++ == '?') {
+    if (!(face = loadFontFace(buffer.c_str())))
+        return NULL;
+    std::vector<FontVariationCoordinate> coordinates;
+    if (*filename++ == '?') {
+        std::vector<FontVariationAxis> axes;
+        listFontVariationAxes(axes, face);
         do {
             buffer.clear();
             while (*filename && *filename != '=')
@@ -198,7 +217,12 @@ static FontHandle *loadVarFont(FreetypeHandle *library, const char *filename, bo
                 double value = strtod(++filename, &end);
                 if (end > filename) {
                     filename = end;
-                    if (!((buffer.size() == 4 && setFontVariationAxis(library, font, FontVariationAxis::Tag(buffer.c_str()), value)) || setFontVariationAxis(library, font, buffer.c_str(), value))) {
+                    if (const FontVariationAxis *axis = findVarFontAxis(axes, buffer)) {
+                        FontVariationCoordinate coordinate;
+                        coordinate.tag = axis->tag;
+                        coordinate.value = value;
+                        coordinates.push_back(coordinate);
+                    } else {
                         badAxes = true;
                         fprintf(stderr, "Font variation axis \"%s\" not found.\n", buffer.c_str());
                     }
@@ -206,12 +230,12 @@ static FontHandle *loadVarFont(FreetypeHandle *library, const char *filename, bo
             }
         } while (*filename++ == '&');
     }
-    return font;
+    return createFont(face, coordinates.empty() ? NULL : &coordinates[0], (int) coordinates.size());
 }
 
-static void printVarFontAxisList(FILE *output, FreetypeHandle *library, FontHandle *font) {
+static void printVarFontAxisList(FILE *output, const FontFaceHandle *face) {
     std::vector<FontVariationAxis> axes;
-    listFontVariationAxes(axes, library, font);
+    listFontVariationAxes(axes, face);
     if (axes.empty())
         fputs("The selected font doesn't appear to contain any variation axes.\n", output);
     else {
@@ -1088,34 +1112,31 @@ int main(int argc, const char *const *argv) {
         case FONT: case VAR_FONT: case VAR_FONT_AXIS_PRINTOUT: {
             if (inputType != VAR_FONT_AXIS_PRINTOUT && !glyphIndexSpecified && !unicode)
                 ABORT("No character specified! Use -font <file.ttf/otf> <character code>. Character code can be a Unicode index (65, 0x41), a character in apostrophes ('A'), or a glyph index prefixed by g (g36, g0x24).");
-            struct FreetypeFontGuard {
-                FreetypeHandle *ft;
+            struct FontGuard {
+                FontFaceHandle *face;
                 FontHandle *font;
-                FreetypeFontGuard() : ft(), font() { }
-                ~FreetypeFontGuard() {
-                    if (ft) {
-                        if (font)
-                            destroyFont(font);
-                        deinitializeFreetype(ft);
-                    }
+                FontGuard() : face(), font() { }
+                ~FontGuard() {
+                    if (font)
+                        destroyFont(font);
+                    if (face)
+                        destroyFontFace(face);
                 }
             } guard;
-            if (!(guard.ft = initializeFreetype()))
-                ABORT("Failed to initialize FreeType library.");
             #ifndef MSDFGEN_DISABLE_VARIABLE_FONTS
                 if (inputType == VAR_FONT || inputType == VAR_FONT_AXIS_PRINTOUT) {
                     bool badAxesSpecified = false;
-                    if ((guard.font = loadVarFont(guard.ft, input, badAxesSpecified))) {
+                    if ((guard.font = loadVarFont(guard.face, input, badAxesSpecified))) {
                         if (inputType == VAR_FONT_AXIS_PRINTOUT) {
-                            printVarFontAxisList(stdout, guard.ft, guard.font);
+                            printVarFontAxisList(stdout, guard.face);
                             return 0;
                         } else if (badAxesSpecified)
-                            printVarFontAxisList(stderr, guard.ft, guard.font);
+                            printVarFontAxisList(stderr, guard.face);
                     }
                 } else
             #endif
             /* if (defined(MSDFGEN_DISABLE_VARIABLE_FONTS) || inputType == FONT) */ {
-                guard.font = loadFont(guard.ft, input);
+                guard.font = loadFont(input);
             }
             if (!guard.font)
                 ABORT("Failed to load font file.");

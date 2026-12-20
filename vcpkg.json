@@ -4,6 +4,7 @@
     "version": "1.13.1",
     "default-features": [
         "extensions",
+        "woff2",
         "geometry-preprocessing",
         "standalone"
     ],
@@ -14,10 +15,17 @@
         "extensions": {
             "description": "Extended functionality that depends on external libraries - loading fonts and SVG files, generating PNG images",
             "dependencies": [
-                "freetype",
                 "tinyxml2",
                 "libpng"
             ]
+        },
+        "woff2": {
+            "description": "Loading of fonts in the WOFF2 format via the Brotli library",
+            "dependencies": [ {
+                "name": "msdfgen",
+                "default-features": false,
+                "features": [ "extensions" ]
+            }, "brotli" ]
         },
         "geometry-preprocessing": {
             "description": "Preprocessing of non-compliant vector geometry via the Skia library",
